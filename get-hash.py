@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+
 from argparse import ArgumentParser
 from hashlib import md5, sha1, sha256, blake2b
 from pathlib import Path
@@ -17,7 +18,7 @@ def main(filespec: str, algorithm: str = "MD5") -> None:
         "blake2b": blake2b
     }
 
-    for filename in Path.cwd().glob(filespec):
+    for filename in map(Path, filespec):
         if not filename.is_file():
             continue
         with filename.open("rb") as file:
@@ -31,7 +32,7 @@ def main(filespec: str, algorithm: str = "MD5") -> None:
 
 if __name__ == "__main__":
     parser = ArgumentParser()
-    parser.add_argument("-f", "--filespec", default="*")
+    parser.add_argument("filespec", nargs="+", default="*")
     parser.add_argument("-a", "--algorithm", default="MD5")
 
     args = parser.parse_args()

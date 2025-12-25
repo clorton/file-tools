@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+
 from argparse import ArgumentParser
 from hashlib import md5, sha1, sha256, blake2b
 from pathlib import Path
@@ -21,8 +22,11 @@ def main(dir1: str, dir2: str, algorithm: str = "blake2b") -> None:
     if not dir1.is_dir() or not dir2.is_dir():
         raise ValueError("Both dir1 and dir2 must be valid directories.")
 
-    files1 = {f.name for f in dir1.iterdir() if f.is_file()}
-    files2 = {f.name for f in dir2.iterdir() if f.is_file()}
+    # files1 = {f.name for f in dir1.iterdir() if f.is_file()}
+    # files2 = {f.name for f in dir2.iterdir() if f.is_file()}
+
+    files1 = set(recurse_dir(dir1))
+    files2 = set(recurse_dir(dir2))
 
     only_in_dir1 = files1 - files2
     only_in_dir2 = files2 - files1
@@ -48,7 +52,7 @@ def main(dir1: str, dir2: str, algorithm: str = "blake2b") -> None:
     for f in only_in_dir2:
         print(f"  {f}")
 
-    return
+    return all_same and not only_in_dir1 and not only_in_dir2
 
 
 def get_hash(file_path: Path, algo) -> str:
@@ -60,12 +64,22 @@ def get_hash(file_path: Path, algo) -> str:
     return hasher.hexdigest()
 
 
+def recurse_dir(dir_path: Path, anchor: Path = None):
+    if anchor is None:
+        anchor = dir_path
+    for item in dir_path.iterdir():
+        if item.is_file():
+            yield item.relative_to(anchor)
+        elif item.is_dir():
+            yield from recurse_dir(item, anchor)
+
+
 if __name__ == "__main__":
     parser = ArgumentParser()
-    parser.add_argument("-d1", "--dir1", required=True, help="First directory to compare")
-    parser.add_argument("-d2", "--dir2", required=True, help="Second directory to compare")
+    parser.add_argument("dirs", nargs=2, help="Directories to compare")
     parser.add_argument("-a", "--algorithm", default="MD5", help="Hash algorithm to use for file comparison")
 
     args = parser.parse_args()
 
-    main(args.dir1, args.dir2, args.algorithm)
+    result = main(args.dirs[0], args.dirs[1], args.algorithm)
+    exit(0 if result else 1)
